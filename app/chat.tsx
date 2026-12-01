@@ -120,7 +120,7 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
       <div className={messages.length ? "workspace active" : "workspace"}>
         {!messages.length ? (
           <section className="welcome">
-            <Orb />
+            <Orb conversationId={id} />
             <h1>What’s on your mind?</h1>
           </section>
         ) : (
