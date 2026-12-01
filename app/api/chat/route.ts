@@ -2,14 +2,19 @@ import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 import { bindings, transcript } from "../../../lib/store";
 import { compose } from "../../../lib/clef";
 
-const uuid =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+import {
+  isConversationId,
+  nanoIdPattern,
+  uuidPattern,
+} from "../../../lib/conversation-id";
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   if (
     !body ||
-    !uuid.test(body.id) ||
-    !uuid.test(body.requestId) ||
+    !isConversationId(body.id) ||
+    (body.position === 0 && !nanoIdPattern.test(body.id)) ||
+    typeof body.requestId !== "string" ||
+    !uuidPattern.test(body.requestId) ||
     typeof body.prompt !== "string" ||
     !body.prompt.trim() ||
     body.prompt.length > 2000 ||

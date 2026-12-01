@@ -88,10 +88,15 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
   return (
     <Shell id={id}>
       <header>
-        <span>
-          {turns[0]?.prompt.slice(0, 60) ||
-            (shared ? title.current : "New conversation")}
-        </span>
+        <a className="brand" href="/">
+          ChatJEV
+        </a>
+        {shared && (
+          <span className="title">
+            {turns[0]?.prompt.slice(0, 60) ||
+              (shared ? title.current : "New conversation")}
+          </span>
+        )}
         {shared && (
           <button onClick={share}>
             <Link2 size={15} /> Share
@@ -107,14 +112,7 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
         {!messages.length ? (
           <section className="welcome">
             <Orb />
-            <h1>
-              Start a conversation<span>.</span>
-            </h1>
-            <p>
-              Ask Clef a question. Watch the answer take shape,
-              <br />
-              one character at a time.
-            </p>
+            <h1>What’s on your mind?</h1>
           </section>
         ) : (
           <section className="thread" aria-label="Conversation">
@@ -163,7 +161,7 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
             <textarea
               ref={box}
               aria-label="Message Clef"
-              placeholder="Message Clef…"
+              placeholder="Ask ChatJEV…"
               value={draft}
               maxLength={2000}
               rows={2}
@@ -196,9 +194,9 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
           {!messages.length && (
             <div className="prompts">
               {[
-                "Say hello in Italian",
-                "What is 6 × 7?",
-                "Name a constellation",
+                "Write a six-word story",
+                "What comes after 1, 1, 2, 3, 5?",
+                "Draw a cat in ASCII",
               ].map((p) => (
                 <button
                   key={p}

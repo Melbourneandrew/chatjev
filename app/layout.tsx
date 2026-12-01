@@ -1,6 +1,6 @@
 import "./style.css";
 export const metadata = {
-  title: "Chatjev",
+  title: "ChatJEV",
   description: "A conversation built one character at a time.",
   robots: { index: false, follow: false },
 };

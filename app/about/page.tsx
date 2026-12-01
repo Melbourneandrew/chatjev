@@ -1,21 +1,19 @@
 import { Shell } from "../shell";
-import { Orb } from "../orb";
-export const metadata = { title: "About · Chatjev" };
+
+export const metadata = { title: "About · ChatJEV" };
 export default function About() {
   return (
     <Shell about>
-      <header>About Chatjev</header>
+      <header>
+        <a className="brand" href="/">
+          ChatJEV
+        </a>
+      </header>
       <section className="essay">
-        <Orb />
-        <h1>
-          Inside the loop<span>.</span>
-        </h1>
-        <p className="intro">
-          What happens when you ask a decision model to write?
-        </p>
+        <h1>About ChatJEV</h1>
         <h2>One character per decision</h2>
         <p>
-          Chatjev gives Cloudflare Clef your question, recent turns, and the
+          ChatJEV gives Cloudflare Clef your question, recent turns, and the
           reply so far. Clef picks a printable ASCII character, a newline, or a
           finish signal. Each character appears in the chat and becomes part of
           the next decision. A turn ends after at most 160 characters.

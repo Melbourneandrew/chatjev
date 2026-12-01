@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { AudioLines, Plus, MessageSquare, Info, Menu, X } from "lucide-react";
+import { SquarePen, History, Info } from "lucide-react";
+import { isConversationId } from "../lib/conversation-id";
 type Entry = { id: string; title: string };
 const key = "chatjev.conversations";
 function history(): Entry[] {
@@ -8,7 +9,7 @@ function history(): Entry[] {
     const items = JSON.parse(localStorage.getItem(key) ?? "[]");
     return Array.isArray(items)
       ? items.filter(
-          (e) => typeof e?.title === "string" && /^[\da-f-]{36}$/i.test(e.id),
+          (e) => typeof e?.title === "string" && isConversationId(e.id),
         )
       : [];
   } catch {
@@ -36,7 +37,7 @@ export function Shell({
   about?: boolean;
 }) {
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [open, setOpen] = useState(false);
+
   useEffect(() => {
     const update = () => setEntries(history());
     update();
@@ -49,49 +50,46 @@ export function Shell({
   }, []);
   return (
     <div className="shell">
-      <button
-        className="mobile-menu"
-        aria-label={open ? "Close history" : "Open history"}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        {open ? <X /> : <Menu />}
-      </button>
-      {open && (
+      <aside aria-label="Chat navigation">
+        <a
+          className="rail-action"
+          href="/"
+          aria-label="New chat"
+          title="New chat"
+        >
+          <SquarePen />
+        </a>
         <button
-          className="backdrop"
-          aria-label="Close history"
-          onClick={() => setOpen(false)}
-        />
-      )}
-      <aside className={open ? "open" : ""}>
-        <a className="brand" href="/">
-          <b>
-            <AudioLines size={22} />
-          </b>
-          Chatjev
-        </a>
-        <a className="new" href="/">
-          <Plus size={16} /> New conversation
-        </a>
-        <div className="eyebrow">Your conversations</div>
-        <nav>
-          {entries.map((e) => (
-            <a
-              key={e.id}
-              className={id === e.id ? "selected" : ""}
-              href={"/c/" + e.id}
-            >
-              <MessageSquare size={15} />
-              <span>{e.title}</span>
-            </a>
-          ))}
-          {!entries.length && (
-            <p className="muted">Chats you join appear here.</p>
-          )}
-        </nav>
-        <a className={"aboutlink " + (about ? "selected" : "")} href="/about">
-          <Info size={16} /> About Chatjev
+          className="rail-action"
+          popoverTarget="history"
+          aria-label="Chat history"
+          title="Chat history"
+        >
+          <History />
+        </button>
+        <div id="history" popover="auto">
+          <h2>Chat history</h2>
+          <nav aria-label="Saved chats">
+            {entries.map((e) => (
+              <a
+                key={e.id}
+                href={"/c/" + e.id}
+                aria-current={id === e.id ? "page" : undefined}
+              >
+                {e.title}
+              </a>
+            ))}
+            {!entries.length && <p>Your chats will appear here.</p>}
+          </nav>
+        </div>
+        <a
+          className="rail-action about"
+          aria-current={about ? "page" : undefined}
+          href="/about"
+          title="About ChatJEV"
+          aria-label="About ChatJEV"
+        >
+          <Info />
         </a>
       </aside>
       <main>{children}</main>
