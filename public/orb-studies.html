@@ -4,7 +4,7 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Orb studies · ChatJEV</title>
+  <title>Shape studies · ChatJEV</title>
   <style>
     :root {
       color-scheme: dark;
@@ -52,7 +52,7 @@
       font-size: 13px;
       color: #b7b7bf;
     }
-    main {
+    .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
       gap: 14px;
@@ -64,7 +64,7 @@
       background: #161618;
       overflow: hidden;
     }
-    section {
+    .sample {
       height: 245px;
       display: flex;
       flex-direction: column;
@@ -82,7 +82,7 @@
       color: #b1bfba;
       user-select: none;
     }
-    h2 {
+    .sample h3 {
       font-family: var(--sample, inherit);
       font-size: 26px;
       font-weight: 500;
@@ -95,9 +95,22 @@
       padding: 12px 16px;
       border-top: 1px solid #2b2b2e;
     }
+    nav {
+      display: flex;
+      gap: 18px;
+    }
+    nav a {
+      color: #b1bfba;
+      text-underline-offset: 4px;
+    }
+    main h2 {
+      font-size: 18px;
+      font-weight: 550;
+      margin: 36px 0 14px;
+    }
   </style>
   <header>
-    <h1>ChatJEV orb studies</h1>
+    <h1>ChatJEV shape studies</h1>
     <label
       >Heading typeface
       <select id="font">
@@ -107,9 +120,21 @@
       </select></label
     >
   </header>
-  <main></main>
+  <nav aria-label="Collections">
+    <a href="#spheres">Spheres ↓</a><a href="#shapes">Other shapes ↓</a>
+  </nav>
+  <main>
+    <section id="spheres">
+      <h2>Spheres</h2>
+      <div class="grid"></div>
+    </section>
+    <section id="shapes">
+      <h2>Other shapes</h2>
+      <div class="grid"></div>
+    </section>
+  </main>
   <script>
-    const studies = [
+    const spheres = [
       [
         "Banded sphere",
         (x, y, z) =>
@@ -146,32 +171,266 @@
                 : " ";
         },
       ],
+      [
+        "Fingerprint",
+        (x, y, z) => {
+          const line = Math.sin(
+            28 * Math.atan2(x + 0.4, z + 0.5) + 5 * Math.sin(4 * y),
+          );
+          return line > 0.4 ? "#" : line > 0 ? ":" : " ";
+        },
+      ],
+      [
+        "Crescent",
+        (x, y, z) => {
+          const light = 0.9 * x - 0.25 * y - 0.55 * z;
+          return light > 0.48
+            ? "@"
+            : light > 0.19
+              ? "+"
+              : light > 0
+                ? "."
+                : " ";
+        },
+      ],
+      [
+        "Checker globe",
+        (x, y, z) => {
+          const tile =
+            Math.floor(Math.atan2(x, z) * 4) + Math.floor(Math.asin(y) * 4);
+          return tile % 2 === 0 ? "#" : z < 0.45 ? ":" : "·";
+        },
+      ],
+      [
+        "Lunar surface",
+        (x, y, z) => {
+          let light = 0.5 - 0.27 * x - 0.3 * y + 0.15 * z;
+          for (const [cx, cy, r] of [
+            [-0.28, -0.18, 0.33],
+            [0.43, -0.42, 0.19],
+            [0.31, 0.4, 0.23],
+            [-0.56, 0.47, 0.13],
+          ]) {
+            const d = Math.hypot(x - cx, y - cy) / r;
+            if (d < 1) light += ((y - cy) / r) * 0.45 - 0.22;
+            else if (d < 1.2) light += 0.2;
+          }
+          return tone(light);
+        },
+      ],
+      [
+        "Braided meridians",
+        (x, y, z) => {
+          const phase = 8 * Math.atan2(x, z);
+          const a = Math.sin(phase + 5 * y),
+            b = Math.sin(phase - 5 * y);
+          if (Math.abs(a) < 0.28) return "#";
+          return Math.abs(b) < 0.25 ? "+" : z < 0.35 ? "." : " ";
+        },
+      ],
+      [
+        "Polar cap",
+        (x, y, z) => {
+          const latitude = 0.6 * x - 0.74 * y + 0.3 * z;
+          if (latitude > 0.75) return "@";
+          return Math.cos(latitude * 32) > 0.45 ? "+" : " ";
+        },
+      ],
     ];
-    for (const [name, shade] of studies) {
-      const card = document.createElement("figure"),
-        sample = document.createElement("section"),
-        orb = document.createElement("pre"),
-        heading = document.createElement("h2"),
-        label = document.createElement("figcaption");
-      const rows = [];
-      for (let row = 0; row < 23; row++) {
-        let line = "";
-        for (let col = 0; col < 51; col++) {
-          const x = (col - 25) / 24.5,
-            y = (row - 11) / 11.3,
-            depth = 1 - x * x - y * y;
-          line += depth <= 0 ? " " : shade(x, y, Math.sqrt(depth));
-        }
-        rows.push(line);
-      }
-      orb.textContent = rows.join("\n");
-      orb.setAttribute("aria-hidden", "true");
-      heading.textContent = "What’s on your mind?";
-      label.textContent = name;
-      sample.append(orb, heading);
-      card.append(sample, label);
-      document.querySelector("main").append(card);
+    function tone(value) {
+      return ".:-=+*#%@"[Math.round(Math.max(0, Math.min(1, value)) * 8)];
     }
+    function raster(sample) {
+      return Array.from({ length: 23 }, (_, row) =>
+        Array.from({ length: 51 }, (_, col) =>
+          sample((col - 25) / 24.5, (row - 11) / 11.3),
+        ).join(""),
+      ).join("\n");
+    }
+    function addCard(collection, name, art) {
+      const card = document.createElement("figure");
+      const sample = document.createElement("div");
+      sample.className = "sample";
+      const glyphs = document.createElement("pre");
+      glyphs.setAttribute("aria-hidden", "true");
+      glyphs.textContent = art;
+      const heading = document.createElement("h3");
+      heading.textContent = "What’s on your mind?";
+      const caption = document.createElement("figcaption");
+      caption.textContent = name;
+      sample.append(glyphs, heading);
+      card.append(sample, caption);
+      document.querySelector("#" + collection + " .grid").append(card);
+    }
+    for (const [name, shade] of spheres) {
+      addCard(
+        "spheres",
+        name,
+        raster((x, y) => {
+          const depth = 1 - x * x - y * y;
+          return depth <= 0 ? " " : shade(x, y, Math.sqrt(depth));
+        }),
+      );
+    }
+
+    // Trace each solid from the front. The distance gradient supplies its surface normal.
+    function solid(distance) {
+      const epsilon = 0.002;
+      return raster((x, y) => {
+        let z = 2;
+        for (let step = 0; step < 90 && z > -2; step++) {
+          const d = distance(x, y, z);
+          if (d < epsilon) {
+            const nx =
+              distance(x + epsilon, y, z) - distance(x - epsilon, y, z);
+            const ny =
+              distance(x, y + epsilon, z) - distance(x, y - epsilon, z);
+            const nz =
+              distance(x, y, z + epsilon) - distance(x, y, z - epsilon);
+            const normal = Math.hypot(nx, ny, nz) || 1;
+            return tone(
+              0.38 + ((-0.49 * nx - 0.72 * ny + 0.49 * nz) / normal) * 0.59,
+            );
+          }
+          z -= d * 0.85;
+        }
+        return " ";
+      });
+    }
+    function tilt(x, y, z) {
+      const a = 0.52,
+        b = -0.44;
+      const u = x * Math.cos(a) - z * Math.sin(a),
+        w = x * Math.sin(a) + z * Math.cos(a);
+      return [
+        u,
+        y * Math.cos(b) - w * Math.sin(b),
+        y * Math.sin(b) + w * Math.cos(b),
+      ];
+    }
+    function ring(x, y, z, r, t) {
+      return Math.hypot(Math.hypot(x, y) - r, z) - t;
+    }
+    const solids = [
+      [
+        "Tilted torus",
+        (x, y, z) =>
+          ring(x, 0.58 * y + 0.815 * z, -0.815 * y + 0.58 * z, 0.63, 0.23),
+      ],
+      [
+        "Beveled cube",
+        (x, y, z) => {
+          const q = tilt(x, y, z).map((n) => Math.abs(n) - 0.49);
+          return (
+            Math.hypot(...q.map((n) => Math.max(0, n))) +
+            Math.min(Math.max(...q), 0) -
+            0.065
+          );
+        },
+      ],
+      [
+        "Octahedron",
+        (x, y, z) => {
+          const [u, v, w] = tilt(x, y, z);
+          return (
+            (Math.abs(u) + Math.abs(v) + Math.abs(w) - 1.05) / Math.sqrt(3)
+          );
+        },
+      ],
+      [
+        "Chain links",
+        (x, y, z) =>
+          Math.min(
+            ring(
+              x + 0.35,
+              y * 0.82 + z * 0.57,
+              z * 0.82 - y * 0.57,
+              0.38,
+              0.115,
+            ),
+            ring(
+              x - 0.34,
+              y * 0.53 - z * 0.85,
+              z * 0.53 + y * 0.85,
+              0.38,
+              0.115,
+            ),
+          ),
+      ],
+      [
+        "Hollow frame",
+        (x, y, z) => {
+          const q = tilt(x, y, z).map((n) => Math.abs(n));
+          return (
+            Math.min(
+              ...q.map((n, i) =>
+                Math.hypot(
+                  Math.max(n - 0.55, 0),
+                  q[(i + 1) % 3] - 0.55,
+                  q[(i + 2) % 3] - 0.55,
+                ),
+              ),
+            ) - 0.065
+          );
+        },
+      ],
+    ];
+    for (const [name, distance] of solids)
+      addCard("shapes", name, solid(distance));
+
+    // Project sampled ribbons into a character grid, retaining the frontmost surface.
+    function ribbon(surface) {
+      const grid = Array.from({ length: 23 }, () => Array(51).fill(" "));
+      const depth = grid.map((row) => row.map(() => -Infinity));
+      for (let i = 0; i <= 560; i++)
+        for (let j = 0; j <= 35; j++) {
+          const u = (i / 560) * Math.PI * 2,
+            v = j / 35;
+          const [x, y, z] = surface(u, v);
+          const col = Math.round(25 + 24 * x),
+            row = Math.round(11 + 11 * y);
+          if (!depth[row] || col < 0 || col > 50 || z <= depth[row][col])
+            continue;
+          depth[row][col] = z;
+          grid[row][col] = tone(
+            0.48 + 0.37 * z + 0.14 * Math.cos(v * 2 * Math.PI),
+          );
+        }
+      return grid.map((row) => row.join("")).join("\n");
+    }
+    addCard(
+      "shapes",
+      "Möbius strip",
+      ribbon((u, v) => {
+        const width = (v - 0.5) * 0.6,
+          r = 0.62 + width * Math.cos(u / 2);
+        return tilt(r * Math.cos(u), width * Math.sin(u / 2), r * Math.sin(u));
+      }),
+    );
+    addCard(
+      "shapes",
+      "Double helix",
+      ribbon((u, v) => {
+        const phase = 2 * u + (v < 0.5 ? 0 : Math.PI);
+        return [
+          0.53 * Math.cos(phase) + ((v % 0.5) - 0.25) * 0.45,
+          (u / Math.PI) * 0.9 - 0.9,
+          0.58 * Math.sin(phase),
+        ];
+      }),
+    );
+    addCard(
+      "shapes",
+      "Trefoil knot",
+      ribbon((u, v) => {
+        const r = 0.59 + 0.29 * Math.cos(3 * u) + (v - 0.5) * 0.15;
+        return [
+          r * Math.cos(2 * u),
+          r * Math.sin(2 * u),
+          0.65 * Math.sin(3 * u),
+        ];
+      }),
+    );
     document.querySelector("select").addEventListener("change", (e) => {
       document.documentElement.style.setProperty(
         "--sample",
