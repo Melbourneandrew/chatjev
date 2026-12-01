@@ -1,5 +1,11 @@
 import { Shell } from "../shell";
 
+import {
+  maxDecisions,
+  maxReplyLength,
+  turnSeconds,
+} from "../../lib/agent/loop";
+
 export const metadata = { title: "About · ChatJEV" };
 export default function About() {
   return (
@@ -14,10 +20,11 @@ export default function About() {
         <h2>How Clef answers</h2>
         <p>
           Each decision uses your question and recent completed turns. Clef can
-          choose a complete numeric answer or build text one character at a
-          time. The browser requests one decision at a time and stops after a
-          finish signal, 48 decisions, or 45 seconds. Closing the tab stops
-          further decisions.
+          choose a numeric answer, copy a passage, or compose text using words
+          and characters. The browser requests one decision at a time and stops
+          after a finish signal, {maxReplyLength.toLocaleString("en-US")}{" "}
+          characters, {maxDecisions} decisions, or {turnSeconds} seconds.
+          Closing the tab stops further decisions.
         </p>
         <h2>A shared conversation</h2>
         <p>

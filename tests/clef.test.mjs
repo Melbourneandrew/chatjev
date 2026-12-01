@@ -66,3 +66,53 @@ test("aborting the browser driver prevents another decision request", async (t) 
   await response.text();
   assert.deepEqual(methods, ["POST", "DELETE"]);
 });
+
+test("a prose step can continue a paragraph and respects the output budget", async () => {
+  const env = model(async (_, { questions }) => {
+    const [key] = Object.entries(questions.next.criteria).find(
+      ([, candidate]) => candidate.endsWith(' frost"'),
+    );
+    return { answers: { next: { choice: key } } };
+  });
+  const first = await decideStep(
+    env,
+    "clef-flash",
+    [],
+    "winter frost",
+    "The",
+    "prose:short",
+  );
+  assert.equal(first.delta, " frost");
+  assert.equal(first.status, "writing");
+  const { maxReplyLength } = await import("../lib/agent/loop.ts");
+  const draft = "x".repeat(maxReplyLength - 2) + "y";
+  const last = await decideStep(
+    env,
+    "clef-flash",
+    [],
+    "winter frost",
+    draft,
+    "prose:short",
+  );
+  assert.equal((draft + last.delta).length, maxReplyLength);
+  assert.equal(last.status, "limit");
+});
+
+test("two-paragraph writing offers a break before it offers to finish", async () => {
+  const { writingProgress } = await import("../lib/agent/words.ts");
+  const sentence = "We walked down the quiet street toward home.";
+  assert.deepEqual(writingProgress("pair", sentence), {
+    full: false,
+    canFinish: false,
+    separator: "\n\n",
+  });
+  assert.equal(writingProgress("pair", sentence + "\n\n").canFinish, false);
+  assert.equal(
+    writingProgress("pair", sentence + "\n\n" + sentence).canFinish,
+    true,
+  );
+  assert.equal(
+    writingProgress("couplet", "A bird sings above the cold stream").full,
+    true,
+  );
+});
