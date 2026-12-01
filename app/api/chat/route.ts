@@ -1,9 +1,8 @@
 import { availableModels } from "../../../lib/model-catalog";
 import { isModel } from "../../../lib/models";
-import { bindings } from "../../../lib/cloudflare";
-import { streamReply } from "../../../lib/reply-stream";
+import { nanoid } from "nanoid";
+
 import { transcript, insertTurn } from "../../../lib/store";
-import { clefDecision } from "../../../lib/agent/clef";
 
 import { isConversationId } from "../../../lib/conversation-id";
 export async function POST(request: Request) {
@@ -28,7 +27,7 @@ export async function POST(request: Request) {
       { status: 503 },
     );
   const prompt = body.prompt.trim();
-  const env = await bindings();
+  const ticket = nanoid();
   const history = await transcript(id);
   if (history.length !== position || history.at(-1)?.status === "writing")
     return new Response("This conversation changed. Reload before sending.", {
@@ -37,6 +36,7 @@ export async function POST(request: Request) {
   if (
     !(await insertTurn({
       conversation: id,
+      ticket,
       position,
       requestId,
       prompt,
@@ -46,11 +46,8 @@ export async function POST(request: Request) {
     return new Response("Message already received. Reload this conversation.", {
       status: 409,
     });
-  return streamReply({
-    id,
-    requestId,
-    model,
-    clientSignal: request.signal,
-    decide: clefDecision(env, model, history.slice(-8), prompt),
-  });
+  return Response.json(
+    { requestId, ticket, model },
+    { headers: { "X-Conversation-Id": id } },
+  );
 }

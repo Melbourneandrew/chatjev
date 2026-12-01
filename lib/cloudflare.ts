@@ -17,7 +17,7 @@ declare global {
         input: unknown,
         options: { gateway: { id: string } },
       ): Promise<{
-        answers: { next: { choice: string } };
+        answers: Record<string, { choice: string; noul?: number }>;
       }>;
     };
   }

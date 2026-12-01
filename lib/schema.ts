@@ -15,6 +15,10 @@ export const turns = sqliteTable(
     position: integer().notNull(),
     requestId: text("request_id").notNull().unique(),
     model: text().$type<Model>().notNull().default("clef-flash"),
+    ticket: text(),
+    plan: text().notNull().default("classify"),
+    decisions: integer().notNull().default(0),
+    touched: integer().notNull().default(0),
     prompt: text().notNull(),
     reply: text().notNull().default(""),
     status: text({ enum: ["writing", "complete", "interrupted", "limit"] })

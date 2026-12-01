@@ -1,11 +1,12 @@
 "use client";
 import { modelNames, type Model } from "../lib/models";
+import { browserReply } from "../lib/browser-reply";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { nanoid } from "nanoid";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { ArrowUp, ArrowUpRight, Link2 } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Link2, Square } from "lucide-react";
 import { Shell, remember } from "./shell";
 import { ModelPicker } from "./model-picker";
 import { Orb } from "./orb";
@@ -51,6 +52,15 @@ export default function Chat({
       ]),
     [turns],
   );
+  const activeRequest = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const cancel = () => activeRequest.current?.abort();
+    window.addEventListener("pagehide", cancel);
+    return () => {
+      window.removeEventListener("pagehide", cancel);
+      cancel();
+    };
+  }, []);
   const transport = useMemo(
     () =>
       new DefaultChatTransport<ChatMessage>({
@@ -67,19 +77,25 @@ export default function Chat({
           };
         },
         async fetch(url, options) {
-          const response = await fetch(url, options);
+          const controller = new AbortController();
+          activeRequest.current = controller;
+          const signal = options?.signal
+            ? AbortSignal.any([controller.signal, options.signal])
+            : controller.signal;
+          const response = await fetch(url, { ...options, signal });
           if (response.ok && response.headers.get("X-Conversation-Id") === id) {
             position.current++;
             remember(id, title.current);
             window.history.replaceState(window.history.state, "", "/c/" + id);
             setShared(true);
+            return browserReply(await response.json(), signal);
           }
           return response;
         },
       }),
     [id],
   );
-  const { messages, sendMessage, status, error } = useChat<ChatMessage>({
+  const { messages, sendMessage, stop, status, error } = useChat<ChatMessage>({
     id,
     messages: initial,
     transport,
@@ -170,12 +186,12 @@ export default function Chat({
                   )}
                 {m.role === "assistant" &&
                   turns[Math.floor(i / 2)]?.status === "limit" && (
-                    <small>Character limit reached.</small>
+                    <small>Reply limit reached.</small>
                   )}
               </article>
             ))}
-            {busy && <small role="status">Choosing a character…</small>}
-            {limit && <small>Character limit reached.</small>}
+            {busy && <small role="status">Thinking…</small>}
+            {limit && <small>Reply limit reached.</small>}
             <div ref={bottom} />
           </section>
         )}
@@ -218,14 +234,30 @@ export default function Chat({
                 disabled={busy || pending}
               />
               {!models.length && <a href={shared ? "/c/" + id : "/"}>Retry</a>}
-              <button
-                type="submit"
-                className="send"
-                disabled={!model || !draft.trim() || busy || pending || !!error}
-                aria-label="Send message"
-              >
-                <ArrowUp size={18} />
-              </button>
+              {busy ? (
+                <button
+                  type="button"
+                  className="send"
+                  aria-label="Stop reply"
+                  onClick={() => {
+                    activeRequest.current?.abort();
+                    void stop();
+                  }}
+                >
+                  <Square size={14} />
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  className="send"
+                  disabled={
+                    !model || !draft.trim() || busy || pending || !!error
+                  }
+                  aria-label="Send message"
+                >
+                  <ArrowUp size={18} />
+                </button>
+              )}
             </footer>
           </form>
           {!messages.length && (

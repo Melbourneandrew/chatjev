@@ -11,13 +11,13 @@ export default function About() {
       </header>
       <section className="essay">
         <h1>About ChatJEV</h1>
-        <h2>One character per decision</h2>
+        <h2>How Clef answers</h2>
         <p>
-          ChatJEV gives your selected Clef model your question, recent turns,
-          and the reply so far. Clef picks a printable ASCII character, a
-          newline, or a finish signal. Each character appears in the chat and
-          becomes part of the next decision. A turn ends after at most 160
-          characters.
+          Each decision uses your question and recent completed turns. Clef can
+          choose a complete numeric answer or build text one character at a
+          time. The browser requests one decision at a time and stops after a
+          finish signal, 48 decisions, or 45 seconds. Closing the tab stops
+          further decisions.
         </p>
         <h2>A shared conversation</h2>
         <p>
