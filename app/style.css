@@ -162,6 +162,7 @@ header button:hover {
   text-align: center;
 }
 .orb {
+  text-align: left;
   font:
     6px/0.99 ui-monospace,
     Menlo,
