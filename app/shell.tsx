@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { SquarePen, History, Info } from "lucide-react";
 import { isConversationId } from "../lib/conversation-id";
 type Entry = { id: string; title: string };
-const key = "chatjev.conversations";
+const key = "chatjev.history";
 function history(): Entry[] {
   try {
     const items = JSON.parse(localStorage.getItem(key) ?? "[]");

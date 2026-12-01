@@ -1,3 +1,4 @@
+import { isConversationId } from "../../../lib/conversation-id";
 import { notFound } from "next/navigation";
 import { transcript } from "../../../lib/store";
 import Chat from "../../chat";
@@ -8,7 +9,19 @@ export default async function Conversation({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  if (!isConversationId(id)) notFound();
   const turns = await transcript(id);
   if (!turns.length) notFound();
-  return <Chat key={id} id={id} turns={turns} />;
+  return (
+    <Chat
+      key={JSON.stringify([
+        id,
+        turns.length,
+        turns.at(-1)?.status,
+        turns.at(-1)?.reply,
+      ])}
+      id={id}
+      turns={turns}
+    />
+  );
 }

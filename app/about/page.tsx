@@ -13,10 +13,10 @@ export default function About() {
         <h1>About ChatJEV</h1>
         <h2>One character per decision</h2>
         <p>
-          ChatJEV gives Cloudflare Clef your question, recent turns, and the
-          reply so far. Clef picks a printable ASCII character, a newline, or a
-          finish signal. Each character appears in the chat and becomes part of
-          the next decision. A turn ends after at most 160 characters.
+          ChatJEV gives Cloudflare Clef Flash your question, recent turns, and
+          the reply so far. Clef picks a printable ASCII character, a newline,
+          or a finish signal. Each character appears in the chat and becomes
+          part of the next decision. A turn ends after at most 160 characters.
         </p>
         <h2>A shared conversation</h2>
         <p>

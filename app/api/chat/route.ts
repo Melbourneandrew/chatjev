@@ -2,19 +2,16 @@ import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 import { bindings, transcript } from "../../../lib/store";
 import { compose } from "../../../lib/clef";
 
-import {
-  isConversationId,
-  nanoIdPattern,
-  uuidPattern,
-} from "../../../lib/conversation-id";
+import { isConversationId } from "../../../lib/conversation-id";
+import { turns } from "../../../lib/schema";
+import { drizzle } from "drizzle-orm/d1";
+import { and, eq } from "drizzle-orm";
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   if (
     !body ||
     !isConversationId(body.id) ||
-    (body.position === 0 && !nanoIdPattern.test(body.id)) ||
-    typeof body.requestId !== "string" ||
-    !uuidPattern.test(body.requestId) ||
+    !isConversationId(body.requestId) ||
     typeof body.prompt !== "string" ||
     !body.prompt.trim() ||
     body.prompt.length > 2000 ||
@@ -30,11 +27,16 @@ export async function POST(request: Request) {
     return new Response("This conversation changed. Reload before sending.", {
       status: 409,
     });
-  const inserted = await env.DB.prepare(
-    "INSERT OR IGNORE INTO turns(conversation,position,request_id,prompt) VALUES(?,?,?,?)",
-  )
-    .bind(id, position, requestId, prompt)
+  const db = drizzle(env.DB);
+  const inserted = await db
+    .insert(turns)
+    .values({ conversation: id, position, requestId, prompt })
+    .onConflictDoNothing()
     .run();
+  const writing = and(
+    eq(turns.requestId, requestId),
+    eq(turns.status, "writing"),
+  );
   if (!inserted.meta.changes)
     return new Response("Message already received. Reload this conversation.", {
       status: 409,
@@ -48,7 +50,7 @@ export async function POST(request: Request) {
         AbortSignal.timeout(120000),
       ]);
       let reply = "";
-      let status = "interrupted";
+      let status: "interrupted" | "complete" | "limit" = "interrupted";
       try {
         for await (const char of compose(
           env,
@@ -57,15 +59,13 @@ export async function POST(request: Request) {
           signal,
         )) {
           reply += char;
+          if (reply.length % 8 === 0)
+            await db.update(turns).set({ reply }).where(writing);
           writer.write({ type: "text-delta", id: requestId, delta: char });
         }
         status = reply.length === 160 ? "limit" : "complete";
       } finally {
-        await env.DB.prepare(
-          "UPDATE turns SET reply=?,status=? WHERE request_id=?",
-        )
-          .bind(reply, status, requestId)
-          .run();
+        await db.update(turns).set({ reply, status }).where(writing);
       }
       writer.write({ type: "text-end", id: requestId });
       writer.write({

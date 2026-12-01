@@ -1,11 +1,13 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { nanoid } from "nanoid";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { ArrowUp, ArrowUpRight, Link2, AudioLines } from "lucide-react";
 import { Shell, remember } from "./shell";
 import { Orb } from "./orb";
-import type { Turn } from "../lib/store";
+import type { Turn } from "../lib/schema";
 
 export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
   const [draft, setDraft] = useState("");
@@ -40,7 +42,7 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
           return {
             body: {
               id,
-              requestId: crypto.randomUUID(),
+              requestId: nanoid(),
               prompt: part?.text,
               position: position.current,
             },
@@ -65,13 +67,20 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
     transport,
     onFinish: ({ finishReason }) => setLimit(finishReason === "length"),
   });
+  const router = useRouter();
+  const pending = turns.at(-1)?.status === "writing";
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setInterval(() => router.refresh(), 4000);
+    return () => clearInterval(timer);
+  }, [pending, router]);
   const busy = status === "submitted" || status === "streaming";
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "nearest" });
   }, [messages]);
   function submit() {
     const text = draft.trim();
-    if (!text || busy || error) return;
+    if (!text || busy || pending || error) return;
     if (!position.current) title.current = text.slice(0, 72);
     setDraft("");
     setLimit(false);
@@ -118,7 +127,9 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
           <section className="thread" aria-label="Conversation">
             {messages.map((m, i) => (
               <article key={m.id} className={m.role}>
-                <strong>{m.role === "user" ? "Participant" : "Clef"}</strong>
+                <strong>
+                  {m.role === "user" ? "Participant" : "Clef Flash"}
+                </strong>
                 <div>
                   {m.parts.map((p, i) =>
                     p.type === "text" ? <span key={i}>{p.text}</span> : null,
@@ -179,12 +190,12 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
             />
             <footer>
               <span>
-                <AudioLines size={14} /> Cloudflare Clef
+                <AudioLines size={14} /> Cloudflare Clef Flash
               </span>
               <button
                 type="submit"
                 className="send"
-                disabled={!draft.trim() || busy || !!error}
+                disabled={!draft.trim() || busy || pending || !!error}
                 aria-label="Send message"
               >
                 <ArrowUp size={18} />
