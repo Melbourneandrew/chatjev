@@ -1,15 +1,31 @@
 "use client";
+import { modelNames, type Model } from "../lib/models";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { nanoid } from "nanoid";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { ArrowUp, ArrowUpRight, Link2, AudioLines } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Link2 } from "lucide-react";
 import { Shell, remember } from "./shell";
+import { ModelPicker } from "./model-picker";
 import { Orb } from "./orb";
 import type { Turn } from "../lib/schema";
 
-export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
+type ChatMessage = UIMessage<{ model: Model }>;
+export default function Chat({
+  id,
+  turns,
+  models,
+}: {
+  id: string;
+  turns: Turn[];
+  models: Model[];
+}) {
+  const [model, setModel] = useState<Model | undefined>(
+    models.includes(turns.at(-1)?.model ?? "clef-flash")
+      ? (turns.at(-1)?.model ?? "clef-flash")
+      : models[0],
+  );
   const [draft, setDraft] = useState("");
   const [notice, setNotice] = useState("");
   const [shared, setShared] = useState(turns.length > 0);
@@ -20,7 +36,7 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
   const title = useRef(turns[0]?.prompt ?? "");
   const initial = useMemo(
     () =>
-      turns.flatMap((t): UIMessage[] => [
+      turns.flatMap((t): ChatMessage[] => [
         {
           id: "u" + t.position,
           role: "user",
@@ -29,6 +45,7 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
         {
           id: "a" + t.position,
           role: "assistant",
+          metadata: { model: t.model },
           parts: [{ type: "text", text: t.reply }],
         },
       ]),
@@ -36,11 +53,12 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
   );
   const transport = useMemo(
     () =>
-      new DefaultChatTransport({
-        prepareSendMessagesRequest({ messages }) {
+      new DefaultChatTransport<ChatMessage>({
+        prepareSendMessagesRequest({ messages, body }) {
           const part = messages.at(-1)?.parts.find((p) => p.type === "text");
           return {
             body: {
+              model: body?.model,
               id,
               requestId: nanoid(),
               prompt: part?.text,
@@ -61,7 +79,7 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
       }),
     [id],
   );
-  const { messages, sendMessage, status, error } = useChat({
+  const { messages, sendMessage, status, error } = useChat<ChatMessage>({
     id,
     messages: initial,
     transport,
@@ -80,11 +98,11 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
   }, [messages]);
   function submit() {
     const text = draft.trim();
-    if (!text || busy || pending || error) return;
+    if (!text || !model || busy || pending || error) return;
     if (!position.current) title.current = text.slice(0, 72);
     setDraft("");
     setLimit(false);
-    void sendMessage({ text });
+    void sendMessage({ text }, { body: { model } });
   }
   async function share() {
     try {
@@ -128,7 +146,11 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
             {messages.map((m, i) => (
               <article key={m.id} className={m.role}>
                 <strong>
-                  {m.role === "user" ? "Participant" : "Clef Flash"}
+                  {m.role === "user"
+                    ? "Participant"
+                    : m.metadata
+                      ? modelNames[m.metadata.model]
+                      : "Clef"}
                 </strong>
                 <div>
                   {m.parts.map((p, i) =>
@@ -189,13 +211,17 @@ export default function Chat({ id, turns }: { id: string; turns: Turn[] }) {
               }}
             />
             <footer>
-              <span>
-                <AudioLines size={14} /> Cloudflare Clef Flash
-              </span>
+              <ModelPicker
+                model={model}
+                models={models}
+                onChange={setModel}
+                disabled={busy || pending}
+              />
+              {!models.length && <a href={shared ? "/c/" + id : "/"}>Retry</a>}
               <button
                 type="submit"
                 className="send"
-                disabled={!draft.trim() || busy || pending || !!error}
+                disabled={!model || !draft.trim() || busy || pending || !!error}
                 aria-label="Send message"
               >
                 <ArrowUp size={18} />

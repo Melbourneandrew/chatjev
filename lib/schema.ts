@@ -1,3 +1,4 @@
+import type { Model } from "./models";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -13,6 +14,7 @@ export const turns = sqliteTable(
     conversation: text().notNull(),
     position: integer().notNull(),
     requestId: text("request_id").notNull().unique(),
+    model: text().$type<Model>().notNull().default("clef-flash"),
     prompt: text().notNull(),
     reply: text().notNull().default(""),
     status: text({ enum: ["writing", "complete", "interrupted", "limit"] })
@@ -36,5 +38,5 @@ export const turns = sqliteTable(
 );
 export type Turn = Pick<
   typeof turns.$inferSelect,
-  "position" | "prompt" | "reply" | "status"
+  "model" | "position" | "prompt" | "reply" | "status"
 >;

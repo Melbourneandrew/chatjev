@@ -1,0 +1,1 @@
+ALTER TABLE `turns` ADD `model` text DEFAULT 'clef-flash' NOT NULL;

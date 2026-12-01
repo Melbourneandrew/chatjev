@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compose } from "../lib/clef.ts";
+import { compose } from "../lib/agent/loop.ts";
+import { clefDecision } from "../lib/agent/clef.ts";
 
 test("serializes spaces and newlines explicitly for the next Clef decision", async () => {
   const choices = ["A", "SPACE", "NEWLINE", "SPACE", "SPACE", "B", "finish"];
@@ -11,7 +12,8 @@ test("serializes spaces and newlines explicitly for the next Clef decision", asy
     AI: {
       async run(model, input) {
         const { state, questions } = JSON.parse(JSON.stringify(input));
-        assert.equal(model, "@cf/cloudflare/clef-flash");
+        assert.equal(model, "@cf/cloudflare/clef-omni");
+        assert.equal(input.model, "clef-omni");
         assert.equal(state.reply_so_far, expected[step]);
         assert.deepEqual(state.recent_characters, choices.slice(0, step));
         assert.equal(state.characters_written, step);
@@ -27,11 +29,23 @@ test("serializes spaces and newlines explicitly for the next Clef decision", asy
   };
   let reply = "";
   for await (const char of compose(
-    env,
-    [],
-    "test",
+    clefDecision(env, "clef-omni", [], "test"),
     new AbortController().signal,
   ))
     reply += char;
   assert.equal(reply, "A \n  B");
+});
+
+test("aborts a pending decision without waiting for the provider", async () => {
+  const controller = new AbortController();
+  const result = compose(() => new Promise(() => {}), controller.signal).next();
+  controller.abort();
+  await assert.rejects(result, { name: "AbortError" });
+});
+
+test("rejects a character outside the allowed choices", async () => {
+  await assert.rejects(
+    compose(async () => "SPACE", new AbortController().signal).next(),
+    /unavailable option/,
+  );
 });

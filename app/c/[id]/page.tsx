@@ -1,3 +1,4 @@
+import { availableModels } from "../../../lib/model-catalog";
 import { isConversationId } from "../../../lib/conversation-id";
 import { notFound } from "next/navigation";
 import { transcript } from "../../../lib/store";
@@ -14,6 +15,7 @@ export default async function Conversation({
   if (!turns.length) notFound();
   return (
     <Chat
+      models={await availableModels()}
       key={JSON.stringify([
         id,
         turns.length,
