@@ -334,7 +334,7 @@ form footer span {
   color: #bbbbc3;
   line-height: 1.7;
 }
-.essay a {
+.essay .aboutlink {
   display: inline-block;
   margin-top: 15px;
 }
