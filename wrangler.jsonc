@@ -1,6 +1,11 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "chatjev",
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "chatjev.app", "custom_domain": true },
+    { "pattern": "chatjev.melbourneandrew.com", "custom_domain": true }
+  ],
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-06-01",
   "compatibility_flags": ["nodejs_compat"],

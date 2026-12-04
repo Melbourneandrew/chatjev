@@ -12,7 +12,8 @@
     "build:worker": "opennextjs-cloudflare build",
     "predev": "npm run db:local",
     "db:generate": "drizzle-kit generate",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "render:brand": "node scripts/render-brand.cjs"
   },
   "license": "ISC",
   "dependencies": {
@@ -33,6 +34,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
+    "sharp": "0.35.6",
     "typescript": "^5.9.3",
     "wrangler": "^4.169.1"
   },
