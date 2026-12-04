@@ -1,6 +1,6 @@
 import "./style.css";
 const description = "A conversation built one word at a time.";
-const socialImage = { url: "/chatjev-social.png", width: 1200, height: 630, alt: "ChatJEV. One word at a time. A pale ASCII sphere on charcoal." };
+const socialImage = { url: "/chatjev-banded-sphere.png", width: 1200, height: 630, alt: "ChatJEV. One word at a time. A pale, banded ASCII sphere on flat dark gray." };
 
 export const metadata = {
   metadataBase: new URL("https://chatjev.app"),
