@@ -1,6 +1,7 @@
 "use client";
 import { modelNames, type Model } from "../lib/models";
-import { browserReply } from "../lib/browser-reply";
+import { rateLimitMessage } from "../lib/agent/rate-limit";
+import { browserReply, type ReplyStart } from "../lib/browser-reply";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { nanoid } from "nanoid";
@@ -31,6 +32,9 @@ export default function Chat({
   const [notice, setNotice] = useState("");
   const [shared, setShared] = useState(turns.length > 0);
   const [limit, setLimit] = useState(false);
+  const [paused, setPaused] = useState<"start" | "resume" | null>(turns.at(-1)?.rateLimited ? "resume" : null);
+  const edgeRetry = useRef<ReplyStart | undefined>(undefined);
+  const retrying = useRef(false);
   const bottom = useRef<HTMLDivElement>(null);
   const position = useRef(turns.length);
   const title = useRef(turns[0]?.prompt ?? "");
@@ -64,6 +68,7 @@ export default function Chat({
     () =>
       new DefaultChatTransport<ChatMessage>({
         prepareSendMessagesRequest({ messages, body }) {
+          if (body?.resume) return { api: "/api/chat/retry", body: { id, position: position.current - 1 } };
           const part = messages.at(-1)?.parts.find((p) => p.type === "text");
           return {
             body: {
@@ -81,20 +86,34 @@ export default function Chat({
           const signal = options?.signal
             ? AbortSignal.any([controller.signal, options.signal])
             : controller.signal;
+          const resume = String(url).endsWith("/retry");
+          const pause = (edge?: ReplyStart) => {
+            edgeRetry.current = edge;
+            setPaused("resume");
+          };
+          if (resume && edgeRetry.current) {
+            const start = edgeRetry.current;
+            edgeRetry.current = undefined;
+            return browserReply(start, signal, pause);
+          }
           const response = await fetch(url, { ...options, signal });
+          if (response.status === 429) {
+            setPaused(resume ? "resume" : "start");
+            return new Response(rateLimitMessage, { status: 429 });
+          }
           if (response.ok && response.headers.get("X-Conversation-Id") === id) {
-            position.current++;
+            if (!resume) position.current++;
             remember(id, title.current);
             window.history.replaceState(window.history.state, "", "/c/" + id);
             setShared(true);
-            return browserReply(await response.json(), signal);
+            return browserReply(await response.json(), signal, pause);
           }
           return response;
         },
       }),
     [id],
   );
-  const { messages, sendMessage, stop, status, error } = useChat<ChatMessage>({
+  const { messages, sendMessage, regenerate, clearError, stop, status, error } = useChat<ChatMessage>({
     id,
     messages: initial,
     transport,
@@ -111,10 +130,23 @@ export default function Chat({
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "nearest" });
   }, [messages]);
+  async function retry() {
+    if (!paused || busy || retrying.current) return;
+    retrying.current = true;
+    clearError();
+    setPaused(null);
+    try {
+      await regenerate({ body: { model, resume: paused === "resume" } });
+    } finally {
+      retrying.current = false;
+    }
+  }
   function submit(message = draft) {
     const text = message.trim();
-    if (!text || !model || busy || pending || error) return;
+    if (!text || !model || busy || pending || error || paused === "start") return;
     if (!position.current) title.current = text.slice(0, 72);
+    setPaused(null);
+    edgeRetry.current = undefined;
     setDraft("");
     setLimit(false);
     void sendMessage({ text }, { body: { model } });
@@ -173,7 +205,7 @@ export default function Chat({
                   )}
                 </div>
                 {m.role === "assistant" &&
-                  turns[Math.floor(i / 2)]?.status === "interrupted" && (
+                  turns[Math.floor(i / 2)]?.status === "interrupted" && !turns[Math.floor(i / 2)]?.rateLimited && (
                     <small>Reply interrupted.</small>
                   )}
                 {m.role === "assistant" &&
@@ -191,11 +223,15 @@ export default function Chat({
             ))}
             {busy && <small role="status">Thinking…</small>}
             {limit && <small>Reply limit reached.</small>}
+            {paused && <div className="reply-retry" role="status">
+              <span>{rateLimitMessage}</span>
+              <button type="button" disabled={busy} onClick={retry}>Retry</button>
+            </div>}
             <div ref={bottom} />
           </section>
         )}
         <section className="compose">
-          {error && (
+          {error && !paused && (
             <p role="alert">
               {error.message} <a href={shared ? "/c/" + id : "/"}>Reload</a>
             </p>
@@ -268,7 +304,7 @@ export default function Chat({
                   type="submit"
                   className="send"
                   disabled={
-                    !model || !draft.trim() || busy || pending || !!error
+                    !model || !draft.trim() || busy || pending || !!error || paused === "start"
                   }
                   aria-label="Send message"
                 >

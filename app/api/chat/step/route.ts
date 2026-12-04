@@ -1,3 +1,4 @@
+import { isRateLimit, rateLimitMessage } from "../../../../lib/agent/rate-limit";
 import { nanoid } from "nanoid";
 import { isConversationId } from "../../../../lib/conversation-id";
 import { bindings } from "../../../../lib/cloudflare";
@@ -72,6 +73,11 @@ export async function POST(request: Request) {
       return new Response("Turn stopped.", { status: 409 });
     return Response.json({ delta: result.delta, status, ticket });
   } catch (e) {
+    if (!signal.aborted && isRateLimit(e)) {
+      const saved = await updateStep(turn.requestId, { status: "interrupted", rateLimited: true, ticket: null });
+      if (!saved) return new Response("Turn stopped.", { status: 409 });
+      return new Response(rateLimitMessage, { status: 429, headers: { "X-ChatJEV-Paused": "true" } });
+    }
     await updateStep(turn.requestId, { status: "interrupted", ticket: null });
     console.error("Decision step interrupted", e);
     return new Response("Decision interrupted.", { status: 503 });

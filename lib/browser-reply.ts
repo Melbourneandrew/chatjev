@@ -3,9 +3,12 @@ import type { Model } from "./models";
 
 // Only the mounted chat drives the loop. Receiving an HTTP response never
 // schedules more work on the Worker.
+export type ReplyStart = { requestId: string; model: Model; ticket: string; reply?: string };
+
 export function browserReply(
-  start: { requestId: string; model: Model; ticket: string },
+  start: ReplyStart,
   signal: AbortSignal,
+  onRateLimit?: (edgeRetry?: ReplyStart) => void,
 ) {
   const { requestId, model } = start;
   const stream = createUIMessageStream({
@@ -16,6 +19,8 @@ export function browserReply(
         messageMetadata: { model },
       });
       writer.write({ type: "text-start", id: requestId });
+      let draft = start.reply ?? "";
+      if (draft) writer.write({ type: "text-delta", id: requestId, delta: draft });
       let ticket = start.ticket;
       let finished = false;
       try {
@@ -27,8 +32,16 @@ export function browserReply(
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ requestId, ticket }),
           });
+          if (response.status === 429) {
+            finished = true;
+            onRateLimit?.(response.headers.has("X-ChatJEV-Paused") ? undefined : { requestId, model, ticket, reply: draft });
+            writer.write({ type: "text-end", id: requestId });
+            writer.write({ type: "finish", finishReason: "stop" });
+            break;
+          }
           if (!response.ok) throw Error(await response.text());
           const step = await response.json();
+          draft += step.delta ?? "";
           if (step.delta)
             writer.write({
               type: "text-delta",

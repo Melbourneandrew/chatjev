@@ -1,3 +1,4 @@
+import { isRateLimit, rateLimitMessage } from "../../../lib/agent/rate-limit";
 import { sampleBag } from "../../../lib/agent/words";
 import { availableModels } from "../../../lib/model-catalog";
 import { isModel } from "../../../lib/models";
@@ -22,7 +23,12 @@ export async function POST(request: Request) {
     return new Response("Invalid message.", { status: 400 });
   const { id, requestId, position } = body;
   const model = body.model;
-  if (!(await availableModels()).includes(model))
+  let models;
+  try { models = await availableModels(true); } catch (error) {
+    if (isRateLimit(error)) return new Response(rateLimitMessage, { status: 429 });
+    throw error;
+  }
+  if (!models.includes(model))
     return new Response(
       "Model unavailable. Reload to choose an available model.",
       { status: 503 },

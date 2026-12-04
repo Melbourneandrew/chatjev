@@ -1,9 +1,10 @@
+import { isRateLimit } from "./agent/rate-limit";
 import { bindings } from "./cloudflare";
 import { modelNames, type Model } from "./models";
 
 let cache: { options: Model[]; expires: number } | undefined;
 
-export async function availableModels(): Promise<Model[]> {
+export async function availableModels(reportRateLimit = false): Promise<Model[]> {
   if (cache && Date.now() < cache.expires) return cache.options;
   const { AI } = await bindings();
   try {
@@ -24,6 +25,7 @@ export async function availableModels(): Promise<Model[]> {
     cache = { options, expires: Date.now() + 300_000 };
     return options;
   } catch (error) {
+    if (reportRateLimit && isRateLimit(error)) throw error;
     console.error("Could not load Clef catalog", error);
     return [];
   }

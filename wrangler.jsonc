@@ -6,6 +6,16 @@
     { "pattern": "chatjev.app", "custom_domain": true },
     { "pattern": "chatjev.melbourneandrew.com", "custom_domain": true }
   ],
+  "env": {
+    "stage": {
+      "name": "chatjev-stage",
+      "workers_dev": true,
+      "routes": [],
+      "ai": { "binding": "AI", "remote": true },
+      "vars": { "AI_GATEWAY_ID": "default" },
+      "d1_databases": [{ "binding": "DB", "database_name": "chatjev-stage", "database_id": "80d99c3f-2741-4007-95b5-e3df43108ff4" }]
+    }
+  },
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-06-01",
   "compatibility_flags": ["nodejs_compat"],

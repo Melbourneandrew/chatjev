@@ -19,6 +19,7 @@ export const turns = sqliteTable(
     bag: text("word_bag", { mode: "json" }).$type<string[]>(),
     plan: text().notNull().default("classify"),
     decisions: integer().notNull().default(0),
+    rateLimited: integer("rate_limited", { mode: "boolean" }).notNull().default(false),
     touched: integer().notNull().default(0),
     prompt: text().notNull(),
     reply: text().notNull().default(""),
@@ -43,5 +44,5 @@ export const turns = sqliteTable(
 );
 export type Turn = Pick<
   typeof turns.$inferSelect,
-  "model" | "position" | "prompt" | "reply" | "status"
+  "model" | "position" | "prompt" | "reply" | "status" | "rateLimited"
 >;

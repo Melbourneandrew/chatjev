@@ -1,0 +1,1 @@
+ALTER TABLE `turns` ADD `rate_limited` integer DEFAULT false NOT NULL;

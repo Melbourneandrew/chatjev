@@ -22,6 +22,7 @@ export async function transcript(id: string): Promise<Turn[]> {
       reply: turns.reply,
       model: turns.model,
       status: turns.status,
+      rateLimited: turns.rateLimited,
     })
     .from(turns)
     .where(eq(turns.conversation, id))
@@ -63,7 +64,7 @@ export async function claimStep(requestId: string, ticket: string) {
 export async function updateStep(
   requestId: string,
   changes: Partial<
-    Pick<typeof turns.$inferInsert, "ticket" | "status" | "plan" | "reply">
+    Pick<typeof turns.$inferInsert, "ticket" | "status" | "plan" | "reply" | "rateLimited">
   >,
 ) {
   const db = drizzle((await bindings()).DB);
@@ -72,4 +73,23 @@ export async function updateStep(
     .set({ ...changes, touched: sql`unixepoch()` })
     .where(and(eq(turns.requestId, requestId), eq(turns.status, "writing")));
   return result.meta.changes > 0;
+}
+
+// A paused turn has no active ticket. Only the newest turn may be resumed.
+export async function resumeTurn(conversation: string, position: number, ticket: string) {
+  const db = drizzle((await bindings()).DB);
+  const [turn] = await db.update(turns).set({
+    status: "writing",
+    rateLimited: false,
+    ticket,
+    started: sql`started + max(0, unixepoch() - touched)`,
+    touched: sql`unixepoch()`,
+  }).where(and(
+    eq(turns.conversation, conversation),
+    eq(turns.position, position),
+    eq(turns.status, "interrupted"),
+    eq(turns.rateLimited, true),
+    sql`NOT EXISTS (SELECT 1 FROM turns AS newer WHERE newer.conversation = ${conversation} AND newer.position > ${position})`,
+  )).returning({ requestId: turns.requestId, model: turns.model, reply: turns.reply });
+  return turn;
 }

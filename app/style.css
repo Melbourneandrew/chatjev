@@ -444,3 +444,6 @@ form footer span {
 .prompt-actions button:hover, .prompt-actions button:focus-visible { background: #2b2b30; color: white; }
 .prompt-actions [aria-expanded="true"] svg { transform: rotate(180deg); }
 .copy-notice:not(:empty) { display: block; padding: 0 .9rem .65rem; font-size: .8rem; }
+.reply-retry { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .75rem 0; color: #bebdc5; font-size: .9rem; }
+.reply-retry button { padding: .3rem .8rem; border: 1px solid #535258; border-radius: .45rem; background: transparent; color: inherit; cursor: pointer; }
+.reply-retry button:hover { background: #29292d; color: white; }
