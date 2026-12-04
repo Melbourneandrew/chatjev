@@ -8,20 +8,17 @@ const characters = new Map(
     char,
   ]),
 );
-const criteria = {
-  ...Object.fromEntries(
-    Array.from(characters, ([key, char]) => [
-      key,
-      `Append ${JSON.stringify(char)}`,
-    ]),
-  ),
-  SPACE: "Append a space (ASCII 32).",
-  NEWLINE: "Append a newline (ASCII 10).",
-  finish: "The reply already fully answers the latest message.",
-};
-
-export function allowedChoices(reply: string): Record<string, string> {
-  const allowed = { ...criteria } as Record<string, string>;
+const basic = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.,!?;:'-\"";
+export function allowedChoices(
+  reply: string,
+  fullAlphabet = false,
+): Record<string, string> {
+  const allowed = Object.fromEntries(
+    [...characters].filter(([key]) => fullAlphabet || basic.includes(key)),
+  );
+  allowed.SPACE = "space";
+  allowed.NEWLINE = "newline";
+  allowed.finish = "end of answer";
   // Permit indentation and blank lines, but bound invisible runs.
   if ((reply.match(/\s+$/)?.[0].length ?? 0) >= 4) {
     delete allowed.SPACE;

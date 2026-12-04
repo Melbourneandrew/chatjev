@@ -1,3 +1,4 @@
+import { sampleBag } from "../../../lib/agent/words";
 import { availableModels } from "../../../lib/model-catalog";
 import { isModel } from "../../../lib/models";
 import { nanoid } from "nanoid";
@@ -38,6 +39,8 @@ export async function POST(request: Request) {
       conversation: id,
       ticket,
       position,
+      plan: "words",
+      bag: sampleBag(),
       requestId,
       prompt,
       model,

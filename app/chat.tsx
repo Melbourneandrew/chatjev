@@ -31,7 +31,6 @@ export default function Chat({
   const [notice, setNotice] = useState("");
   const [shared, setShared] = useState(turns.length > 0);
   const [limit, setLimit] = useState(false);
-  const box = useRef<HTMLTextAreaElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const position = useRef(turns.length);
   const title = useRef(turns[0]?.prompt ?? "");
@@ -112,8 +111,8 @@ export default function Chat({
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "nearest" });
   }, [messages]);
-  function submit() {
-    const text = draft.trim();
+  function submit(message = draft) {
+    const text = message.trim();
     if (!text || !model || busy || pending || error) return;
     if (!position.current) title.current = text.slice(0, 72);
     setDraft("");
@@ -201,6 +200,25 @@ export default function Chat({
               {error.message} <a href={shared ? "/c/" + id : "/"}>Reload</a>
             </p>
           )}
+          {!messages.length && (
+            <div className="prompts" role="group" aria-label="Conversation starters">
+              {[
+                "Tell me a story about the last train home",
+                "How far away is the sun?",
+                "Invent a word for the smell of rain",
+              ].map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  disabled={!model || busy || pending || !!error}
+                  onClick={() => submit(p)}
+                >
+                  <span>{p}</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -208,7 +226,6 @@ export default function Chat({
             }}
           >
             <textarea
-              ref={box}
               aria-label="Message Clef"
               placeholder="Ask ChatJEV…"
               value={draft}
@@ -260,26 +277,7 @@ export default function Chat({
               )}
             </footer>
           </form>
-          {!messages.length && (
-            <div className="prompts">
-              {[
-                "Write a six-word story",
-                "What comes after 1, 1, 2, 3, 5?",
-                "Draw a cat in ASCII",
-              ].map((p) => (
-                <button
-                  key={p}
-                  onClick={() => {
-                    setDraft(p);
-                    box.current?.focus();
-                  }}
-                >
-                  {p}
-                  <ArrowUpRight size={13} />
-                </button>
-              ))}
-            </div>
-          )}
+
         </section>
       </div>
     </Shell>

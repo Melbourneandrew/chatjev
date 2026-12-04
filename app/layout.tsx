@@ -1,7 +1,7 @@
 import "./style.css";
 export const metadata = {
   title: "ChatJEV",
-  description: "A conversation built one character at a time.",
+  description: "A conversation built one word at a time.",
   robots: { index: false, follow: false },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {

@@ -1,0 +1,1 @@
+ALTER TABLE `turns` ADD `word_bag` text;

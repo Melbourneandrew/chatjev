@@ -22,6 +22,13 @@
       "when": 1796092151405,
       "tag": "0002_browser_steps",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796348443672,
+      "tag": "0003_superb_storm",
+      "breakpoints": true
     }
   ]
 }

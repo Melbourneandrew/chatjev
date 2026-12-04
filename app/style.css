@@ -236,31 +236,34 @@ form footer span {
   cursor: default;
 }
 .prompts {
-  margin: 14px auto 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 5px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
 }
 .prompts button {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 9px;
-  color: #b4b4bb;
-  font-size: 12px;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #c5c5cb;
   background: transparent;
   border: 0;
-  border-radius: 7px;
+  border-radius: 4px;
 }
-.prompts button:hover {
-  background: var(--surface);
-  color: white;
+.prompts button:is(:hover, :focus-visible):enabled {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--ink);
 }
-.prompts svg {
-  color: #81818a;
-}
+.prompts button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.prompts button:disabled { opacity: .55; cursor: default; }
+.prompts svg { flex: none; color: #96969f; }
 .workspace.active {
   flex: 1;
   min-height: 0;
@@ -360,9 +363,8 @@ form footer span {
     font-size: 27px;
   }
   .prompts {
-    align-items: flex-start;
-    flex-direction: column;
-    width: fit-content;
+    grid-template-columns: 1fr;
+    gap: 5px;
   }
   .workspace.active {
     padding-bottom: 10px;
@@ -427,3 +429,8 @@ form footer span {
 .model-option[data-highlighted] {
   background: #35353b;
 }
+
+.essay details { border-bottom: 1px solid #39393d; padding: .8rem 0; }
+.essay summary { cursor: pointer; font-weight: 500; }
+.essay pre { max-height: 28rem; overflow: auto; background: #19191c; padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .82rem/1.5 monospace; }
+.essay blockquote { margin: 1.5rem 0; padding-left: 1rem; border-left: 2px solid #89998e; }

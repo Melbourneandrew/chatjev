@@ -16,6 +16,7 @@ export const turns = sqliteTable(
     requestId: text("request_id").notNull().unique(),
     model: text().$type<Model>().notNull().default("clef-flash"),
     ticket: text(),
+    bag: text("word_bag", { mode: "json" }).$type<string[]>(),
     plan: text().notNull().default("classify"),
     decisions: integer().notNull().default(0),
     touched: integer().notNull().default(0),

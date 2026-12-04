@@ -1,7 +1,7 @@
 {
   "name": "chatjev",
   "version": "1.0.0",
-  "description": "Character-by-character chat with Cloudflare Clef.",
+  "description": "Word-by-word chat with Cloudflare Clef.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -44,15 +44,16 @@ export async function POST(request: Request) {
       signal.addEventListener("abort", abort, { once: true });
       if (signal.aborted) abort();
     });
+    if (!turn.bag) throw Error("This turn predates word menus");
     const result = await Promise.race([
       cancelled,
       decideStep(
         env,
         turn.model,
-        history.filter((previous) => previous.status === "complete").slice(-8),
+        history.filter((previous) => previous.position < turn.position),
         turn.prompt,
         turn.reply,
-        turn.plan,
+        turn.bag,
       ),
     ]);
     signal.throwIfAborted();
@@ -65,7 +66,6 @@ export async function POST(request: Request) {
       !(await updateStep(turn.requestId, {
         ticket,
         reply: turn.reply + result.delta,
-        plan: result.plan,
         status,
       }))
     )
