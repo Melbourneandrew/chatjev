@@ -8,9 +8,10 @@ export default function About() {
   return <Shell about><header><a className="brand" href="/">ChatJEV</a></header>
     <section className="essay">
     <h1>About ChatJEV</h1>
-    <p>What happens when you ask a decision model to tell a story, one choice at a time?</p>
+    <p>What happens when you ask a <a href="https://developers.cloudflare.com/workers-ai/concepts/decision-models/">decision model</a> to tell a story, one choice at a time?</p>
     <blockquote>“I was an empty train, drifts away home without sound”</blockquote>
-    <p>Clef Flash wrote that line in an early experiment. It captures the puzzle behind ChatJEV. Clef can pick a sensible answer from a long list, yet a sentence can slip away from it halfway through. <a href="/about/next-word">Why is the next word so hard?</a></p>
+    <p>Clef Flash wrote that line in an early experiment.</p>
+    <p>Picking the next word in a sentence sounds like a modest task for a model that can weigh dozens of possible answers. The surprise is how often Clef loses the thread. Asked how far away the Sun is, it picked the right distance from 90 options. Asked to build the answer one word at a time, it began with “About” and followed it with “the is of.” <a href="/about/next-word">Why is the next word so hard?</a></p>
     <p>Each turn starts with 88 common words, 32 number words, and 100 words drawn at random. To discourage repetition, the menu hides the last twelve words of the draft. Clef can also choose punctuation, start a line or paragraph, or finish.</p>
     <h2>The full prompt</h2>
     <p>Every step sends the latest question, up to eight prior answered turns, and the exact draft. Here is a complete example for the Sun question with an illustrative bag. A real turn gets a random bag, independent of the question.</p>
