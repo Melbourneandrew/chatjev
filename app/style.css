@@ -128,7 +128,7 @@ header {
 .brand {
   font-size: 17px;
   font-weight: 620;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.025em;
 }
 .title {
   color: var(--muted);
@@ -178,7 +178,7 @@ header button:hover {
   font-size: clamp(27px, 3.4vw, 37px);
   line-height: 1.17;
   font-weight: 530;
-  letter-spacing: -0.052em;
+  letter-spacing: -0.03em;
   margin: 0;
 }
 .compose {
