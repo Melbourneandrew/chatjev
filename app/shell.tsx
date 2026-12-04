@@ -68,11 +68,12 @@ export function Shell({
           <History />
         </button>
         <div id="history" popover="auto">
-          <h2>Chat history</h2>
+          <h2>Recent chats</h2>
           <nav aria-label="Saved chats">
             {entries.map((e) => (
               <a
                 key={e.id}
+                title={e.title}
                 href={"/c/" + e.id}
                 aria-current={id === e.id ? "page" : undefined}
               >
