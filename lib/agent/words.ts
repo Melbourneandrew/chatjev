@@ -1,10 +1,8 @@
-import { vocabulary } from "./vocabulary.ts";
+import { commonWords, bagVocabulary } from "./vocabulary.ts";
 
 const numbers = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion".split(" ");
-const numberSet = new Set(numbers);
-const otherWords = vocabulary.filter(word => !numberSet.has(word));
-const core = [...otherWords.slice(0, 88), ...numbers];
-export const bagVocabulary = otherWords.slice(88);
+export { bagVocabulary };
+const core = [...commonWords, ...numbers];
 export function sampleBag() {
   const pool = bagVocabulary.slice();
   for (let i = 0; i < 100; i++) {

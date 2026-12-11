@@ -82,3 +82,13 @@ test("every starting menu has 32 number words, 88 other fixed words, and 100 dis
   assert.ok(bag.every(w => !fixed.includes("w_" + w)));
   assert.equal(Object.keys(wordChoices(bag, "")).length, 220);
 });
+
+test("the story vocabulary keeps ordinary nouns and omits corpus artifacts", async () => {
+  const { bagVocabulary, wordChoices } = await import("../lib/agent/words.ts");
+  const menu = wordChoices(bagVocabulary, "");
+  assert.equal(Object.keys(menu).length, 120 + bagVocabulary.length);
+  assert.ok(bagVocabulary.includes("gnu"));
+  for (const token of ["trembl", "pdt", "wv", "crm"]) {
+    assert.equal(menu["w_" + token], undefined);
+  }
+});
